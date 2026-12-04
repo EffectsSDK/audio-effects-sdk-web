@@ -38,9 +38,14 @@ export declare class AudioEnhancer {
     private readonly AGC_MIN_GAIN_DB;
     private readonly AGC_MAX_OUTPUT_NOISE_DB;
     private agcSpeechLevelDb;
-    private agcTargetSeeded;
     private agcLevelNum;
     private agcLevelDen;
+    private agcLevelAgeSamples;
+    private agcShortLevelDb;
+    private agcShortLevelSeeded;
+    private agcShortLevelAlpha;
+    private readonly AGC_SHORT_LEVEL_TAU_SECS;
+    private readonly AGC_LEVEL_JUMP_DB;
     private saturationProtector;
     private agcLevel;
     private agcFastLevel;
@@ -54,9 +59,17 @@ export declare class AudioEnhancer {
     private readonly AGC_SPEECH_REF_DECAY_DB_PER_SEC;
     private readonly AGC_SPEECH_RANGE_DB;
     private agcSpeechLevel;
-    private readonly AGC_SPEECH_DECAY_DB_PER_SEC;
+    private agcSpeechHoldMax;
+    private agcSpeechHoldPrevMax;
+    private agcSpeechHoldCount;
+    private agcSpeechHoldSamples;
+    private readonly AGC_SPEECH_HOLD_SECS;
     private readonly AGC_VOICED_RANGE_DB;
     private agcNoiseFloorDb;
+    private agcNoiseFloorKnown;
+    private agcNoiseFirstPeriodSamples;
+    private readonly AGC_NOISE_FIRST_PERIOD_SECS;
+    private readonly AGC_FALLBACK_CONTRAST_DB;
     private agcNoiseMinRms;
     private agcNoisePeriodSamples;
     private agcNoiseFloorPeriodSamples;
@@ -69,12 +82,24 @@ export declare class AudioEnhancer {
     private agcFastAlpha;
     private agcDutyAlpha;
     private agcSpeechRefDecay;
-    private agcSpeechLevelDecay;
     private agcMaxRateDbPerSec;
     private agcStartupRateDbPerSec;
     private agcBlockDt;
     private agcGainBudgetSec;
     private readonly AGC_MAX_GAIN_BUDGET_SECS;
+    private readonly AGC_OVERDRIVE_MARGIN_DB;
+    private agcOverdriveThresholdDb;
+    private readonly AGC_OVERDRIVE_RATE_DB_PER_SEC;
+    private readonly AGC_OVERDRIVE_YOUNG_RATE_DB_PER_SEC;
+    private readonly AGC_YOUNG_SECS;
+    private agcYoungSamples;
+    private readonly AGC_OVERDRIVE_HOLD_SECS;
+    private agcOverdriveHoldSec;
+    private readonly AGC_OVERDRIVE_MIN_SECS;
+    private readonly AGC_OVERDRIVE_GAP_SECS;
+    private agcOverRunSec;
+    private agcOverGapSec;
+    private agcOutputGainDb;
     private readonly AGC_MAX_STEP_PER_BLOCK_DB;
     private agcAdjacentSpeechBlocksNeeded;
     private agcConsecutiveSpeechBlocksNeeded;
@@ -116,6 +141,13 @@ export declare class AudioEnhancer {
      * way the plain "lift RMS to the target" answer goes wrong.
      */
     private computeTargetGainDb;
+    /**
+     * The gain to reach by the end of this block.
+     *
+     * Sustained limiter overdrive wins over everything else; otherwise the gain
+     * follows the target under the slew limit, on speech blocks only.
+     */
+    private resolveGainDb;
     /**
      * Move the applied gain towards the target by at most one step.
      *

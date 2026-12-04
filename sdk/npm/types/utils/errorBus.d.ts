@@ -22,6 +22,7 @@ declare type ErrorObjectLight = Omit<ErrorObject, "type"> & {
 export declare enum ErrorCode {
     PERFORMANCE_STOP = 1001,
     REDUCE_LATENCY = 1002,
+    PERFORMANCE_RETRY = 1003,
     MODEL_LOAD_FAILED = 1010,
     PROCESSOR_INIT_ISSUE = 1020,
     AUTH_ISSUE = 1030,

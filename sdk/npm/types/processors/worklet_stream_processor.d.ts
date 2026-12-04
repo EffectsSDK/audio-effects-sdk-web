@@ -13,7 +13,9 @@ export declare class WorkletStreamProcessor extends StreamProcessor {
     private _pendingMetricsCallback?;
     private _pendingDebugStatsCallback?;
     private _pendingDebugStatsEnabled;
+    private _pendingPerformanceStopCallback?;
     private _pendingStudioSoundOptions?;
+    private _agcTarget;
     preload(): Promise<void>;
     suspend(): void;
     resume(): void;
@@ -54,9 +56,21 @@ export declare class WorkletStreamProcessor extends StreamProcessor {
         consecutiveStableWindows: number;
     };
     setStudioSoundOptions(options: StudioAudioOptions): void;
+    setAutomaticAgcTarget(target: number | false): void;
     setStudioAudioMetricsCallback(callback: (metrics: any) => void): void;
     enableDebugStats(enabled: boolean): void;
     setDebugStatsCallback(callback: (stats: any) => void): void;
+    setPerformanceStopCallback(callback: (data: {
+        latency: number;
+        sampleRate: number;
+    }) => void): void;
+    /**
+     * Throw away what the worker still has queued. After a performance stop the
+     * worklet no longer wants it, and chewing through it would keep the worker
+     * busy exactly when it needs to catch its breath. The studio sound chain in
+     * the worklet is left alone, so gate and AGC keep their state.
+     */
+    dropWorkerBacklog(): void;
     setDenoisePower(power: number): void;
     setDenoiseStages(options: DenoiseStagesOptions): void;
     start(): void;

@@ -7,7 +7,7 @@ export declare class SaturationProtector {
     private preliminary;
     private reliable;
     private adjacentSpeechBlocks;
-    private delayedPeakDb;
+    private recentPeakDb;
     private coeffLen;
     private attack;
     private decay;
@@ -23,16 +23,21 @@ export declare class SaturationProtector {
      */
     analyze(speechActive: boolean, peak: number, speechLevelDbfs: number, len: number): void;
     private updateState;
+    private recentPeakOf;
     private copyState;
     getHeadroomDb(): number;
     /**
-     * The peak level the headroom is measured against: the oldest super-frame
-     * maximum still in the ring, i.e. what this speaker actually peaked at ~1.6 s
-     * ago. Callers that need a peak prediction should use this rather than
-     * rebuilding it as speech level + headroom — the headroom is smoothed and the
-     * speech level is not, so the sum ripples at the syllable rate even though
-     * neither term is meant to.
+     * The highest speech peak over the super-frames in the ring plus the one
+     * being filled, i.e. over the last 1.6-2 s of speech. This is what the AGC
+     * caps its gain against.
+     *
+     * It used to be the oldest super-frame alone. That is right for the headroom
+     * smoother above, but as a gain cap it has two faults: a loud onset is not
+     * seen for 1.6 s, so nothing stops the gain while the first loud word goes
+     * through, and each 400 ms the cap jumps to a different frame's maximum, so
+     * the gain wanders. A running maximum attacks at once, holds, and still
+     * cannot be dragged down by a syllable gap.
      */
-    getDelayedPeakDb(): number;
+    getRecentPeakDb(): number;
     reset(): void;
 }

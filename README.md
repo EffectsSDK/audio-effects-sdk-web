@@ -2,9 +2,7 @@
 
 # Real-time AI-Powered Audio Noise Suppression SDK
 
-**Compatible with All Browsers and Effortlessly Integrates**
-
-Experience flawless audio with our real-time AI-powered noise suppression solution, designed to work seamlessly across all browsers. Enjoy super easy integration, allowing you to enhance your application’s audio quality quickly and efficiently.
+Real-time noise suppression for browsers with AudioWorklet, Web Workers, and WebAssembly SIMD support.
 
 ### Perfect for:
 - **Video Conferencing:** Ensure crystal-clear communication without background distractions.
@@ -42,18 +40,19 @@ Read https://effectssdk.ai/sdk/audio/dev/llms.txt and add Audio Effects SDK nois
 - Compatible with all major browsers
 - High performance leveraging WebAssembly
 - Multiple presets tailored for various hardware and use cases, balancing speed and quality
-- Supports sample rates: 16K, 32K, 44.1K, 48K
+- Improved noise suppression for persistent background noise and quiet inputs down to approximately −65 dBFS
+- Smaller JavaScript bundle and about 19 MB fewer WebAssembly assets after removing ONNX Runtime
 - Simple and seamless integration
 
 ## Presets
 
-| Preset | Sample rates | Notes |
-|---|---|---|
-| `speed` | 16000 | **Recommended.** Good quality at a fraction of the CPU cost. The headroom it leaves makes buffer underruns far less likely, which matters most on mobile and on loaded machines. |
-| `balanced` | 32000, 44100, 48000 | Higher quality, noticeably heavier. |
-| `quality` | 16000 | Highest quality, heaviest. Requires the ONNX runtime wasm files. |
+| Preset | Model rate (Hz) | Model file |
+|---|---:|---|
+| `speed` | 16000 | `models/audio-model-4.2.0.wasm` |
+| `balanced` | 32000 | `models/audio-model-3.4.0.wasm` |
+| `quality` | 48000 | `models/audio-model-2.6.0.wasm` |
 
-`speed` and `balanced` require WebAssembly SIMD support; `quality` does not.
+All three presets require WebAssembly SIMD. Each preset has one model rate. Update `sample_rate` and calls to `setPreset()` when upgrading. Balanced runs at 32 kHz, and Quality runs at 48 kHz. The AudioContext rate is independent.
 
 ## Studio Sound
  - [Check out more details](docs/Studio-Sound.md)
@@ -75,20 +74,13 @@ Usage of NPM package:
 ```typescript
 import { atsvb } from 'audio-effects-sdk';
 
-let sdk = new atsvb('{CustomerID}');
+const sdk = new atsvb('YOUR_CUSTOMER_ID');
 
 sdk.config({
-  //default preset ('speed' is recommended, see Presets below)
   preset: 'speed',
-  //default sample rate for processing
   sample_rate: 16000,
-  //path to folder with models subfolder
-  sdk_url: 'https://effectssdk.ai/sdk/audio/',
-  //path to wasm files
-  wasmPaths: {
-      "ort-wasm.wasm": "https://effectssdk.ai/sdk/audio/dev/{SDK_VERSION}/ort-wasm.wasm",
-      "ort-wasm-simd.wasm": "https://effectssdk.ai/sdk/audio/dev/{SDK_VERSION}/ort-wasm-simd.wasm"
-  },
+  context_sample_rate: 48000,
+  agc_target_db: -18,
 });
 
 sdk.preload();
@@ -96,30 +88,21 @@ sdk.preload();
 
 ### Pin the SDK version when you self-host assets
 
-If you serve the models and wasm files yourself (`sdk_url` / `wasmPaths` pointing at
-your own host), install an exact version and commit the lockfile:
+If you serve the model files yourself using `sdk_url`, install an exact version and commit the lockfile:
 
 ```terminal
-npm install audio-effects-sdk@2.6.0 --save-exact
+npm install audio-effects-sdk@3.0.0 --save-exact
 ```
 
 ```json
 {
   "dependencies": {
-    "audio-effects-sdk": "2.6.0"
+    "audio-effects-sdk": "3.0.0"
   }
 }
 ```
 
-A range like `^2.6.0` lets the package update on the next clean install. The public
-API stays compatible across such an update - nothing in your integration code breaks -
-but a new version may ship new model or wasm files, and it will request those from
-your asset folder. The old files are still there, the new ones are not, so the SDK
-never finishes loading: no exception reaches the caller and `onReady` simply never
-fires.
-
-The same applies to the script tag - keep the version in the URL rather than pointing
-at a floating "latest" path.
+Deploy the model files that match your SDK version. A missing model can prevent `onReady` from firing. Register `onError` before attaching the audio stream. Pin the version in your script URL as well.
 
 After a deliberate upgrade, copy the new assets from this repository and verify the
 folder with `getRequiredModels()`:
@@ -150,51 +133,47 @@ Usage of script tag instance:
 const sdk = new window.atsvb('{CUSTOMER_ID}');
 
 sdk.config({
-    preset: 'speed',
-    sample_rate: 16000
+  preset: 'speed',
+  sample_rate: 16000,
+  context_sample_rate: 48000,
+  agc_target_db: -18,
 });
 
 sdk.preload();
 ```
 
-## Usage with Microphone
+## Recommended setup for WebRTC calls
+
+Start with Speed at 16 kHz, a 48 kHz AudioContext, and an SDK AGC target of −18 dBFS. Enable browser echo cancellation, noise suppression, and automatic gain control in the capture constraints. The microphone demo disables browser processing for local monitoring so you can hear the SDK's effect on its own.
 
 ```javascript
-const sdk = new window.atsvb('{CUSTOMER_ID}');
-
+const sdk = new atsvb('YOUR_CUSTOMER_ID'); // Use window.atsvb with a script tag.
 sdk.config({
-    preset: 'speed',
-    sample_rate: 16000
-});
-sdk.preload();
-
-sdk.onError((e) => {
-    switch (e.type) {
-        case 'error':
-          console.error(e.message);
-          break;
-        case 'info':
-          console.log(e.message);
-          break;
-    }
+  preset: 'speed',
+  sample_rate: 16000,
+  context_sample_rate: 48000,
+  agc_target_db: -18,
 });
 
-let audio = document.getElementById('audioElement');
-
+sdk.onError((event) => console.log(event.type, event.code, event.message));
 sdk.onReady = () => {
-    console.log('SDK is ready let\'s run it');
-    //the output stream can be requested only after SDK is ready
-    audio.srcObject = sdk.getStream();
-    sdk.run();
+  sdk.run();
+  // Use sdk.getAudioTrack() as the outgoing audio track in your call.
 };
 
-window.addEventListener('load', function () {
-    navigator.mediaDevices.getUserMedia({ video:false, audio: true }).then(stream => {
-        sdk.useStream(stream);
-    });
+const stream = await navigator.mediaDevices.getUserMedia({
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
 });
-
+sdk.useStream(stream);
 ```
+
+Setting `agc_target_db` enables SDK AGC and Noise Gate while noise suppression runs. The mode is off by default. Set `agc_target_db: false` to disable it. Explicit Studio Sound settings take precedence.
+
+If the SDK falls behind real time, it passes through the original audio and attempts up to three automatic restarts by default. Set `performanceRetry: false` to disable retries.
 
 ## Configuration
 
@@ -208,19 +187,18 @@ sdk.config({
     // 'auto' starts low and backs off after underruns, 'stable' keeps more slack
     latency_mode: 'auto',
 
-    // AudioContext rate; 0 (default) lets the browser choose. Setting it to match
-    // your encoder (48000 for Opus) avoids a resampling step on the output track.
-    // Must be set before the input stream is attached.
-    context_sample_rate: 0,
+    // Use 48 kHz for WebRTC/Opus. Set it before attaching the input stream.
+    // Pass 0 to let the browser choose.
+    context_sample_rate: 48000,
 
-    // LSNR-based stage skipping for the wasm presets, saves CPU on clean frames
-    denoise_stages: { enabled: false },
+    // Target level in dBFS. Automatically enables AGC and Noise Gate
+    // while SDK noise suppression is active. Pass false to disable both.
+    agc_target_db: -18,
 });
 ```
 
 See [Level Control and Latency](docs/Levels-and-Latency.md) for how to choose these
-in a real application, including what to do when the browser refuses to hand over
-control of its own gain control.
+in a real application, including how to tune gain and latency.
 
 ## Runtime and Diagnostics API
 

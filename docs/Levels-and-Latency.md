@@ -4,6 +4,12 @@ How to run the SDK's Auto Gain Control and Noise Gate next to the browser's own 
 processing, and how to pick a latency policy. The examples below are condensed from a
 production browser calling application.
 
+## Recommended setup for WebRTC calls
+
+Start with `sdk.config({ preset: 'speed', sample_rate: 16000, context_sample_rate: 48000, agc_target_db: -18 })` and request browser echo cancellation, noise suppression, and automatic gain control. The SDK enables AGC and Noise Gate when denoising starts and pauses them in bypass, including while an automatic retry is pending.
+
+The profiles below are for integrations that explicitly tune Studio Sound or need to diagnose capture processing. Calling `setStudioSoundOptions()` gives that configuration priority over automatic AGC and Noise Gate.
+
 ---
 
 ## Table of Contents
@@ -106,7 +112,7 @@ const AGC_PROFILES = {
   'full-control': {
     agcMaxBoostDb: 30,
     agcMaxGainChangeDbPerSec: 6,
-    agcStartupGainChangeDbPerSec: 60,
+    agcStartupGainChangeDbPerSec: 25,
     agcMaxOutputNoiseDb: -45,
   },
 
@@ -149,7 +155,7 @@ demonstrably slower, it settles instead of chasing. This is a hard slew limit, n
 smoothing coefficient, so the guarantee holds regardless of what the other controller
 does.
 
-**`agcStartupGainChangeDbPerSec: 60 → 3`.** The fast startup phase exists to close a
+**`agcStartupGainChangeDbPerSec: 25 → 3`.** The fast startup phase exists to close a
 large gap quickly when the SDK starts cold. With an external AGC already holding the
 level there is no gap to close, and a fast ramp will only react to the other
 controller's transient.
@@ -241,7 +247,7 @@ what makes the "start conservative, escalate later" strategy practical: begin in
 fallback — calling `getUserMedia` again — produces a new track and a renegotiation.
 Decide the constraints when the call starts.
 
-**Mute Studio Sound across a preset switch.** `setPreset()` stops the pipeline
+**When using explicit Studio Sound, mute it across a preset switch.** `setPreset()` stops the pipeline
 internally, which resets the enhancer's state, while the bypass path keeps feeding it
 raw undenoised audio. The gate and the AGC converge on that, then converge again on the
 new model's output; the double adaptation is audible as the noise floor moving back and
@@ -249,7 +255,6 @@ forth.
 
 ```javascript
 async function switchPreset(sdk, preset, sampleRate) {
-  sdk.config({ preset, sample_rate: sampleRate });
   sdk.setStudioSoundOptions({ enabled: false });
   try {
     await sdk.setPreset(preset, sampleRate);

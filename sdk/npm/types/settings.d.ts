@@ -1,3 +1,4 @@
+import { PerformanceRetryOptions } from "./utils/performance_retry";
 export declare class Settings {
     static APP_ENV: string;
     static API_URL: string;
@@ -27,9 +28,6 @@ export interface Config {
     customerID: string;
     sdkUrl: string;
     currentSrc: string | undefined;
-    wasmPaths: {
-        [name in string]: string;
-    };
     presets: {
         [model in ModelType]: string;
     };
@@ -57,9 +55,7 @@ export declare class DefaultConfig {
     static PROCESSING_CHUNK_MS: number;
     static LATENCY_MODE: LatencyMode;
     static DENOISE_STAGES: DenoiseStagesOptions | null;
-    static WASM_PATHS: {
-        [name in string]: string;
-    };
+    static PERFORMANCE_RETRY: Required<PerformanceRetryOptions>;
     static PRESETS: {
         [model in ModelType]: string;
     };
@@ -72,7 +68,6 @@ export declare class DefaultConfig {
     static getModelUrl(model: string): string;
     static getPresetUrl(preset: string): string;
     static getCurrentPath(): void;
-    static setWasmPath(): void;
     static setVersion(): void;
 }
 export declare type ModelType = "speed" | "balanced" | "quality";

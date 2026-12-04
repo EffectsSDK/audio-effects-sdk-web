@@ -37,11 +37,12 @@ export interface ErrorObject {
 
 export enum ErrorCode {
   PERFORMANCE_STOP     = 1001, // SDK stopped because latency exceeded 1 second
+  PERFORMANCE_RETRY    = 1003, // Automatic restart scheduled
   REDUCE_LATENCY       = 1002, // SDK sped up audio (up to 20%) to reduce latency
   MODEL_LOAD_FAILED    = 1010, // Failed to load model (e.g. network error)
   PROCESSOR_INIT_ISSUE = 1020, // Failed to initialize processing module
   AUTH_ISSUE           = 1030, // Session server activation failed
-  SUPPORT_ISSUE        = 1040, // SIMD support required by the “Balanced” preset is missing
+  SUPPORT_ISSUE        = 1040, // WebAssembly SIMD support is missing
 }
 ```
 
@@ -54,8 +55,6 @@ Here are the key points to monitor:
 
 2. SDK processing stopped (PERFORMANCE_STOP)
 
-  - Occurs when latency exceeds 1 second continuously, so the SDK can no longer process in real time.
-  - In this case, incoming audio is passed through untouched.
-  - Currently we are stopping the SDK if latency more than a second
-  - Often transient resource spikes trigger it - consider retrying: wait ~2 seconds, then call sdk.run() again.
-     
+  - When the denoiser falls more than one second behind, the SDK bypasses the original audio. Automatic AGC and Noise Gate pause with denoising.
+  - By default, the SDK schedules up to three restarts, each after a one-second delay. Each scheduled restart emits `PERFORMANCE_RETRY` (1003). `PERFORMANCE_STOP` (1001) signals the final stop.
+  - Set `performanceRetry: false` to disable automatic restarts. Call `sdk.run()` to retry after a final stop.

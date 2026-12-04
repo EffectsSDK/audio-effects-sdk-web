@@ -12,6 +12,7 @@ export declare enum WORKER_PROCESSOR_POSTMESSAGE_TYPE {
     AUTH_RESPONSE = "auth_response"
 }
 export declare enum WORKLET_PROCESSOR_POSTMESSAGE_TYPE {
+    AUTOMATIC_AGC_TARGET = "automatic_agc_target",
     STUDIO_SOUND_OPTIONS = "studio_sound_options",
     STUDIO_AUDIO_METRICS = "studio_audio_metrics",
     START_PROCESSING = "start_processing",

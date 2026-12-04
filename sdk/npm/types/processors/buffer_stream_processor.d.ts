@@ -8,10 +8,14 @@ export declare class BufferStreamProcessor extends StreamProcessor {
     private _isReady;
     private _denoisePower;
     private _denoiseStages;
-    private _enhancer;
+    private _queue;
+    private _generation;
+    private _rejectChunk?;
     private _metricsCalculator;
     private _studioSoundEnabled;
+    private _agcTarget;
     private _studioSoundOptions;
+    private enqueue;
     preload(): Promise<void>;
     init(stream: MediaStream | MediaStreamTrack): Promise<void>;
     /**
@@ -26,14 +30,12 @@ export declare class BufferStreamProcessor extends StreamProcessor {
      * closest supported one.
      */
     private pickModelSampleRate;
-    /**
-     * Studio sound runs after the output is resampled back, so the enhancer works
-     * at the rate of the buffer the caller passed in, not at the model rate.
-     * Rebuilt per buffer so AGC/metrics state never leaks between calls.
-     */
-    private prepareEnhancer;
     processBuffer(audioData: Float32Array, sampleRate: number): Promise<Float32Array>;
+    private processFile;
+    private reportInitError;
+    private processReadyBuffer;
     setStudioSoundOptions(options: StudioAudioOptions): void;
+    setAutomaticAgcTarget(target: number | false): void;
     getStudioAudioMetrics(): import("../utils/enhancer").AudioMetrics;
     private updateWorker;
     private initWorkerProcessor;
@@ -43,4 +45,5 @@ export declare class BufferStreamProcessor extends StreamProcessor {
     setDenoiseStages(options: DenoiseStagesOptions): void;
     isReady(): boolean;
     destroy(): void;
+    private failWorker;
 }

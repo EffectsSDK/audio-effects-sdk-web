@@ -19,6 +19,7 @@ export interface SpeedupDebugInfo {
 export declare class CustomWorkletNode extends AudioWorkletNode {
     private _onMetrics?;
     private _onDebugStats?;
+    private _onPerformanceStop?;
     private _latencyMs;
     private _speedupDebug;
     getLatencyMs(): number;
@@ -31,10 +32,15 @@ export declare class CustomWorkletNode extends AudioWorkletNode {
     startProcessing(): void;
     stopProcessing(): void;
     setStudioSoundOptions(options: StudioAudioOptions): void;
+    setAutomaticAgcTarget(target: number | false): void;
     pushSilence(durationMs: number): void;
     dbgFreezeOutput(durationMs: number): void;
     setMetricsCallback(callback: (metrics: any) => void): void;
     enableDebugStats(enabled: boolean): void;
     setDebugStatsCallback(callback: (stats: any) => void): void;
+    setPerformanceStopCallback(callback: (data: {
+        latency: number;
+        sampleRate: number;
+    }) => void): void;
 }
 export {};

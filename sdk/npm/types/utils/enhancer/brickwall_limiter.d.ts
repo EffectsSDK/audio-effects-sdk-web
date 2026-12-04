@@ -31,17 +31,18 @@ export declare class BrickwallLimiter {
     private write;
     private read;
     private envelope;
-    private lastPeak;
+    private maxPeak;
     private readonly threshold;
     private readonly release;
     private readonly size;
     constructor(sampleRate: number);
     process(input: number): number;
     /**
-     * Level the limiter last had to act on, i.e. the peak of the lookahead
-     * window. The AGC reads it to notice that it is already driving the limiter
-     * before its own level estimate is trustworthy.
+     * Highest level the limiter has seen since the previous call, then cleared.
+     * The AGC polls it once per block to learn whether the gain it applied is
+     * driving the limiter. A running maximum rather than the latest window peak,
+     * so nothing between two polls is missed whatever the block size.
      */
-    getLastPeak(): number;
+    takeMaxPeak(): number;
     reset(): void;
 }

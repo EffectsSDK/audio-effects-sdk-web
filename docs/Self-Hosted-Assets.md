@@ -2,31 +2,15 @@
 To use our SDK in production, we suggest moving all the required assets under your own domain and distribute them from there.
 
 # List of assets
-We provide the assets with every SDK update, which will include the ML model files, inference engine wasm files, and the SDK itself.
+For Audio Effects SDK 3.0.0, deploy `atsvb-web.js` and the three WASM model files under `models/`. For npm integrations, install the SDK from npm and host the same model files.
 
-Example of assets structure (you can find all these assets in the current repository):
+| Preset | Model rate (Hz) | Path relative to `sdk_url` |
+|---|---:|---|
+| `speed` | 16000 | `models/audio-model-4.2.0.wasm` |
+| `balanced` | 32000 | `models/audio-model-3.4.0.wasm` |
+| `quality` | 48000 | `models/audio-model-2.6.0.wasm` |
 
-* assets
-  * models
-    * audio-model-2.5.0.tsvb
-    * audio-model-3.3.3.wasm
-    * audio-model-4.0.2.wasm
-  * ort-wasm.wasm
-  * ort-wasm-simd.wasm
-  * atsvb-web.js
-
-Which model a preset needs depends on the SDK version, so treat the list above as the
-layout for the version in this repository rather than a fixed set:
-
-| Preset | Model file |
-|---|---|
-| `speed` | `audio-model-4.0.2.wasm` |
-| `balanced` | `audio-model-3.3.3.wasm` |
-| `quality` | `audio-model-2.5.0.tsvb` (also needs the two `ort-wasm*.wasm` files) |
-
-Call `sdk.getRequiredModels()` to get the exact files and URLs the SDK version you
-installed will fetch. Pin that version in npm so the requirements cannot change under
-a folder you have already filled - see the README section on version pinning.
+All three models require WebAssembly SIMD. Call `sdk.getRequiredModels()` to confirm the files and URLs for your installed version. Pin the SDK version and deploy its corresponding model files together.
 
 # Assets Hosting
 
@@ -48,6 +32,6 @@ a folder you have already filled - see the README section on version pinning.
  * To get rid of WASM MIME type warning add next line to /etc/nginx/mime.types
  ```
  application/wasm    wasm;
- ``` 
+ ```
 
  * To speed up the assets loading, use an appropriate Cache-Control policy. Additionally, we recommend using CDN services like CloudFlare or CloudFront.

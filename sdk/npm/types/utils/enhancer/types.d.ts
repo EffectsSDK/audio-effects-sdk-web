@@ -11,6 +11,8 @@ export interface StudioAudioOptions {
     enabled?: boolean;
     options?: EnhancementOptions;
 }
+/** Options shared by the streaming and offline automatic AGC paths. */
+export declare function automaticAgcOptions(targetDb: number): EnhancementOptions;
 export interface EnhancementOptions {
     preset?: string;
     customEQ?: EQPreset;
@@ -19,7 +21,11 @@ export interface EnhancementOptions {
     compressorThreshold?: number;
     compressorRatio?: number;
     enableNoiseGate?: boolean;
-    /** Maximum adaptive opening threshold, dBFS RMS (default -65). */
+    /**
+     * Maximum opening threshold derived from the noise floor, dBFS RMS (default
+     * -65). Once speech has been heard the gate also closes on anything 38 dB or
+     * more below the speech level, which may sit above this value.
+     */
     gateThreshold?: number;
     /** Maximum attenuation, negative dB (default -18); limited to -6 until level contrast is observed. */
     gateReduction?: number;
@@ -42,11 +48,12 @@ export interface EnhancementOptions {
      */
     agcMaxGainChangeDbPerSec?: number;
     /**
-     * Slew rate used until the speech level estimate is confident, in dB per
-     * second (default 60), i.e. until the gain first reaches its target. The
-     * level estimate is a real measurement from the first speech block onwards,
-     * so this converges a quiet microphone quickly without chasing a wrong
-     * target; `agcMaxGainChangeDbPerSec` governs everything after that.
+     * Slew rate used until the gain first reaches its target, in dB per second
+     * (default 25), and again after the speech level changes abruptly (another
+     * speaker, a move away from the microphone). It converges a quiet microphone
+     * in about a second; `agcMaxGainChangeDbPerSec` governs everything after
+     * that. Higher values converge faster but let a quiet lead-in (a breath, a
+     * soft first syllable) raise the gain further before the first loud word.
      */
     agcStartupGainChangeDbPerSec?: number;
     /**

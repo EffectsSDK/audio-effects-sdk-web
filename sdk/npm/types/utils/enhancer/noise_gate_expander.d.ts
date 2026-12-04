@@ -1,5 +1,9 @@
 export interface NoiseGateExpanderOptions {
-    /** Maximum opening threshold in dBFS RMS; the adaptive threshold can be lower. */
+    /**
+     * Maximum opening threshold derived from the noise floor, dBFS RMS; the
+     * adaptive threshold can be lower. The speech-relative threshold is not
+     * bound by it.
+     */
     threshold: number;
     /** Maximum attenuation in dB (negative). */
     reduction: number;
@@ -17,7 +21,10 @@ export declare class NoiseGateExpander {
     private reductionDb;
     private thrOpenLin;
     private thrCloseLin;
+    private fastOpenSq;
     private noise;
+    private speech;
+    private speechFrames;
     private learnedContrast;
     private hold;
     private frames;
@@ -34,6 +41,10 @@ export declare class NoiseGateExpander {
     constructor(sampleRate: number, options?: Partial<NoiseGateExpanderOptions>);
     setOptions(options: Partial<NoiseGateExpanderOptions>): void;
     private updateThresholds;
+    private static readonly FAST_OPEN_RATIO;
+    private static readonly SPEECH_CONTRAST;
+    private static readonly SPEECH_KNOWN_FRAMES;
+    private trackSpeech;
     private analyze;
     process(input: number): number;
     reset(): void;

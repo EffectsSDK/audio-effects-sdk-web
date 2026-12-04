@@ -1,5 +1,9 @@
 # Studio Sound Documentation
 
+## Automatic AGC and Noise Gate
+
+For calls, start with `sdk.config({ preset: 'speed', sample_rate: 16000, context_sample_rate: 48000, agc_target_db: -18 })` and enable browser echo cancellation, noise suppression, and automatic gain control in the capture constraints. Automatic AGC and Noise Gate follow SDK noise suppression, including bypass and automatic recovery. The automatic mode is off by default. Set `agc_target_db: false` to disable it. Explicit Studio Sound settings take precedence and operate independently of the denoiser.
+
 ## Overview
 
 Studio Sound is a professional-grade audio enhancement system that provides real-time voice processing with multiple filters and effects. It transforms your microphone audio into broadcast-quality sound suitable for podcasts, streaming, video conferencing, and professional communications.
@@ -444,7 +448,8 @@ const sdk = new window.atsvb('{CUSTOMER_ID}');
 // Configure SDK
 sdk.config({
   preset: 'balanced',
-  sample_rate: 48000
+  sample_rate: 32000,
+  context_sample_rate: 48000
 });
 
 // Set up the onReady callback BEFORE calling sdk.useStream()
@@ -741,11 +746,7 @@ The audio processing system is highly optimized for real-time performance:
 
 ### Sample Rate Support
 
-Studio Sound supports all standard sample rates:
-- 16 kHz (minimum, reduced quality)
-- 32 kHz (good performance/quality balance)
-- 48 kHz (recommended, professional quality)
-- Sample rate is configured at SDK level via `sdk.config({ sample_rate: 48000 })`
+In live streams, Studio Sound runs at the AudioContext rate. Set `context_sample_rate: 48000` before attaching the microphone for WebRTC calls. Set `sample_rate` to match the denoise preset (Speed 16 kHz, Balanced 32 kHz, or Quality 48 kHz).
 
 ### Browser Compatibility
 
@@ -822,7 +823,7 @@ Studio Sound uses:
 
 ## Additional Resources
 
-- **Demo**: See `/demo/studio_sound.html` for interactive examples
+- **Demo**: See the [Studio Sound demo](https://effectssdk.ai/sdk/audio/dev/studio-sound-demo.html) for interactive examples
 - **Source Code**: `/src/utils/enhancer/` for implementation details
 - **Main SDK**: `/src/atsvb.ts` for public API methods
 
